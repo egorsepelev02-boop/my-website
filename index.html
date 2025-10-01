@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduUA</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Routing (OSRM) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+
+  <!-- Geocoder -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, #0A1020, #0C1424);
+      color: #fff;
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+    header {
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+    }
+    .theme-toggle {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      border-radius: 20px;
+      color: #fff;
+      padding: 8px 16px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+    .main {
+      padding: 20px 40px;
+    }
+    h1 {
+      font-size: 28px;
+      margin-bottom: 20px;
+    }
+    .search {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .search input {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #fff;
+    }
+    .search button {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(270deg, #4F8BFF, #6BA8FF, #4F8BFF);
+      background-size: 400% 400%;
+      animation: liquidMove 6s ease infinite;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: all 0.3s ease;
+    }
+    .search button::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.4) 10%, transparent 10.01%);
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 0.5s ease;
+    }
+    .search button:hover::before {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .search button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(79,139,255,0.4);
+    }
+    #map {
+      height: calc(100vh - 250px);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    @keyframes liquidMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .liquid-marker .liquid {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(270deg, #4F8BFF, #6BA8FF, #4F8BFF);
+      background-size: 400% 400%;
+      animation: liquidMove 5s ease infinite, float 3s ease-in-out infinite;
+      box-shadow: 0 0 20px rgba(79,139,255,0.6);
+    }
+
+    .liquid-marker .liquid::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+      animation: ripple 2s infinite ease-out;
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    /* Light Theme */
+    body.light-theme {
+      background: linear-gradient(180deg, #F9FAFC, #E9ECF1);
+      color: #000;
+    }
+    body.light-theme .theme-toggle {
+      background: rgba(0,0,0,0.1);
+      color: #000;
+    }
+    body.light-theme .search input {
+      background: rgba(0,0,0,0.05);
+      color: #000;
+    }
+    body.light-theme #map {
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    /* Dim Theme */
+    body.dim-theme {
+      background: linear-gradient(180deg, #1E1E28, #2A2A35);
+      color: #eaeaea;
+    }
+    body.dim-theme .theme-toggle {
+      background: rgba(255,255,255,0.08);
+      color: #eaeaea;
+    }
+    body.dim-theme .search input {
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+    }
+    body.dim-theme #map {
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+    body.light-theme .footer {
+      color: #000;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="logo">EduUA</h1>
+    <button class="theme-toggle">🌙 Dark</button>
+  </header>
+  <main class="main">
+    <h1>Обери свій майбутній ВНЗ</h1>
+    <div class="search">
+      <input type="text" placeholder="Пошук за назвою ВНЗ або країною...">
+      <button>Пошук</button>
+    </div>
+    <div id="map"></div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2025 EduUA — створено з ❤️</p>
+  </footer>
+
+<script>
+const UNIVERSITIES = [
+  { id:'dnu',  name:'ДНУ імені Олеся Гончара', lat:48.43321, lon:35.04535 },
+  { id:'udunt', name:'Український державний університет науки і технологій (УДУНТ)', lat:48.43459, lon:35.04606 },
+  { id:'ntudp', name:'НТУ «Дніпровська політехніка»', lat:48.45556, lon:35.06222 },
+  { id:'pdaba', name:'ПДАБА', lat:48.45306, lon:35.05389 },
+  { id:'ddmu',  name:'Дніпровський державний медичний університет', lat:48.46111, lon:35.05667 },
+  { id:'ddaeu', name:'Дніпровський аграрно-економічний університет', lat:48.46139, lon:35.06556 },
+  { id:'umsf',  name:'Університет митної справи та фінансів', lat:48.46000, lon:35.05528 },
+  { id:'udhtu', name:'Український хіміко-технологічний університет', lat:48.45083, lon:35.06056 },
+  { id:'dduvs', name:'ДДУВС', lat:48.44500, lon:35.05278 },
+  { id:'nobel', name:'Університет імені Альфреда Нобеля', lat:48.47194, lon:35.04278 },
+  { id:'dgu',   name:'Дніпровський гуманітарний університет', lat:48.41112, lon:35.00550 }
+];
+
+const map = L.map('map', {
+  zoomControl:false,
+  preferCanvas:true
+}).setView([48.45, 35.05], 12);
+
+L.control.zoom({position:'bottomright'}).addTo(map);
+
+const themeToggle = document.querySelector('.theme-toggle');
+
+const darkTiles = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const dimTiles = 'https://{s}.basemaps.cartocdn.com/voyager/{z}/{x}/{y}{r}.png';;
+const lightTiles = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+
+let themes = ['dark', 'dim', 'light'];
+let currentTheme = localStorage.getItem('theme') || 'dark';
+
+// застосовуємо збережену тему
+document.body.classList.add(`${currentTheme}-theme`);
+themeToggle.textContent = currentTheme === 'dark' ? '🌙 Dark' : currentTheme === 'dim' ? '🌓 Dim' : '☀️ Light';
+
+// додаємо відповідні тайли
+let tileLayer = L.tileLayer(
+  currentTheme === 'light' ? lightTiles :
+  currentTheme === 'dim' ? dimTiles : darkTiles,
+  { attribution:'&copy; OpenStreetMap, &copy; Carto', maxZoom:19 }
+).addTo(map);
+
+// слухач перемикання
+themeToggle.addEventListener('click', () => {
+  // прибираємо поточну тему
+  document.body.classList.remove(`${currentTheme}-theme`);
+
+  // обираємо наступну
+  const nextIndex = (themes.indexOf(currentTheme) + 1) % themes.length;
+  currentTheme = themes[nextIndex];
+
+  // додаємо нову
+  document.body.classList.add(`${currentTheme}-theme`);
+  themeToggle.textContent = currentTheme === 'dark' ? '🌙 Dark' : currentTheme === 'dim' ? '🌓 Dim' : '☀️ Light';
+  localStorage.setItem('theme', currentTheme);
+
+  // плавно змінюємо карту
+  map.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(
+    currentTheme === 'light' ? lightTiles :
+    currentTheme === 'dim' ? dimTiles : darkTiles,
+    { attribution:'&copy; OpenStreetMap, &copy; Carto', maxZoom:19 }
+  ).addTo(map);
+
+  // легка анімація фокусу
+  const center = map.getCenter();
+  map.flyTo(center, map.getZoom(), { duration: 1.2 });
+});
+
+// liquid маркери
+const liquidIcon = L.divIcon({
+  className: 'liquid-marker',
+  html: `<div class="liquid"></div>`,
+  iconSize: [30, 30],
+  iconAnchor: [15, 15]
+});
+
+UNIVERSITIES.forEach(u => {
+  const marker = L.marker([u.lat, u.lon], { icon: liquidIcon }).addTo(map)
+    .bindPopup(`<b>${u.name}</b>`);
+  marker.on('click', () => {
+    map.flyTo([u.lat, u.lon], 14, { duration: 1.5 });
+    marker.openPopup();
+  });
+});
+</script>
+</body>
+</html>
